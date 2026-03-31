@@ -1,0 +1,64 @@
+// HireFlow — local-first. Use Postgres in production.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String            @id @default(cuid())
+  email          String            @unique
+  passwordHash   String
+  name           String?
+  role           String            @default("USER")
+  headline       String?
+  resumeText     String?
+  resumeFileName String?
+  skills         String? // JSON string array
+  resumeUpdatedAt DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  applications   JobApplication[]
+  applyJobs      ApplyJob[]
+}
+
+model JobApplication {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company     String
+  role        String
+  url         String?
+  status      String    @default("APPLIED")
+  notes       String?
+  appliedAt   DateTime?
+  matchScore  Float?
+  matchSummary String?
+  lastMatchAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  applyJobs   ApplyJob[]
+
+  @@index([userId])
+}
+
+model ApplyJob {
+  id               String           @id @default(cuid())
+  userId           String
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobApplicationId String?
+  jobApplication   JobApplication?  @relation(fields: [jobApplicationId], references: [id], onDelete: SetNull)
+  targetUrl        String
+  status           String           @default("PENDING")
+  statusDetail     String?
+  lastError        String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([userId])
+  @@index([status])
+}
